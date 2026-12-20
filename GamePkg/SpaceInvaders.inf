@@ -1,0 +1,21 @@
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = SpaceInvaders
+  FILE_GUID = 8e8d4448-d73f-43b8-9540-4ebdff13b17b
+  MODULE_TYPE = UEFI_APPLICATION
+  VERSION_STRING = 1.0
+  ENTRY_POINT = UefiMain
+
+[Sources]
+  Main.c
+  Game.h
+  Draw.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid ## CONSUMES
