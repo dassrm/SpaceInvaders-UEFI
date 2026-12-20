@@ -5,11 +5,14 @@
 #define GOLD 0xffcb64
 #define WHITE 0xe1ecff
 #define DIM 0x86a2ca
-static unsigned pixels[H][W];
+static Pixel (*pixels)[W];
 static void box(int x, int y, int w, int h, unsigned c) {
-  for (int j = y; j < y + h && j < H; j++)
-    for (int i = x; i < x + w && i < W; i++)
-      pixels[j][i] = c;
+  // Convert 0x00RRGGBB to GOP fields once per rectangle.
+  Pixel color = {.Blue = c & 255, .Green = (c >> 8) & 255,
+                 .Red = (c >> 16) & 255, .Reserved = 0};
+  for (int j = y < 0 ? 0 : y; j < y + h && j < H; j++)
+    for (int i = x < 0 ? 0 : x; i < x + w && i < W; i++)
+      pixels[j][i] = color;
 }
 static void label(int x, int y, int scale, unsigned c, const char *s) {
   static const unsigned glyph[] = {

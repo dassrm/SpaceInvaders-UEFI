@@ -16,6 +16,8 @@
 
 [LibraryClasses]
   UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  MemoryAllocationLib
 
 [Protocols]
   gEfiGraphicsOutputProtocolGuid ## CONSUMES

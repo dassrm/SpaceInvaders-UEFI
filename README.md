@@ -1,6 +1,6 @@
 # Space Invaders для UEFI x64
 
-Лабораторная работа по операционным системам. Исходная игра [mot-prog/SpaceInvaders](https://github.com/mot-prog/SpaceInvaders) распространяется по MIT. Версия из архива соответствует коммиту f488a56. Исходники для SDL сохранены в src для сравнения. Порт находится в GamePkg.
+Лабораторная работа по операционным системам. Исходная игра [mot-prog/SpaceInvaders](https://github.com/mot-prog/SpaceInvaders) распространяется по MIT. Версия из архива соответствует коммиту f488a56. Исходники для SDL сохранены в src для сравнения. Порт находится в GamePkg. Обычный Makefile в корне предназначен для исходной версии SDL. Версию для UEFI собирает GamePkg/build.sh через BaseTools EDK II.
 
 ## Быстрый запуск на Mac
 
@@ -15,7 +15,7 @@
 Для запуска нужен компьютер или виртуальная машина с UEFI **x86-64**, клавиатурой и GOP с текущим разрешением от 640×480. На Mac с Apple Silicon нужна эмуляция x86-64. Файл не подписан. Для учебной проверки подойдёт виртуальная машина с OVMF без Secure Boot.
 
 1. Скопируйте каталог EFI в корень пустого FAT32-тома. Путь на томе должен быть `EFI/BOOT/BOOTX64.EFI`. Остальные файлы игре не нужны.
-2. Загрузите этот том в виртуальной машине. Из UEFI Shell можно выполнить `fs0:\EFI\BOOT\BOOTX64.EFI`. Номер тома смотрите в `map -r`.
+2. Загрузите этот том в виртуальной машине. Из UEFI Shell можно выполнить `fs0:\EFI\GAMES\Game.efi`. Оба файла содержат одну и ту же сборку. Номер тома смотрите в `map -r`.
 3. Нажмите Enter, включите автоогонь клавишей F, переместитесь под колонну врагов. Когда полетят бомбы, нажмите X. Полоса PULSE опустеет и за 300 тактов снова заполнится.
 
 Вместо ручной настройки на Mac можно запустить `./Play.command` из корня проекта. Рабочие параметры QEMU указаны в этом файле.
@@ -40,24 +40,62 @@
 * **Draw.h** заменяет SDL и Graphique. Фигуры и шрифт заданы битовыми масками. Программа рисует в массиве 640 × 480 × 4 байта и передаёт кадр через GOP Blt в центр экрана. Внешние BMP, TTF, мышь, геймпад, звук и файловая система не требуются.
 * **Дополнения** включают три волны с ростом сложности, броню, импульс с перезарядкой и автоогонь. Импульс удаляет только уже выпущенные бомбы. Новые могут появиться сразу.
 
-## Сборка и проверки
+## Сборка через EDK II
 
-Использованы заголовки MdePkg из EDK II, Clang и LLD из Zig 0.13.0. Сборка выполняется напрямую, без BaseTools и внешней стандартной библиотеки C. SpaceInvaders.inf описывает модуль для интеграции в платформу EDK II. Сборка через DSC не проверялась.
+В [GamePkg/GamePkg.dsc](GamePkg/GamePkg.dsc) определены платформа X64, конфигурации DEBUG и RELEASE, реализации библиотек и единственный компонент игры. В [GamePkg/SpaceInvaders.inf](GamePkg/SpaceInvaders.inf) указаны тип UEFI_APPLICATION, точка входа UefiMain, исходные файлы, классы библиотек и протокол графики. Для сборки отдельного приложения файл FDF не требуется.
 
-```sh
-cd GamePkg
-EDK2=/path/to/edk2 ZIG=/path/to/zig ./build.sh
-# Если lld-link доступен через PATH, переменную ZIG можно опустить.
-file ../EFI/BOOT/BOOTX64.EFI
-clang -Wall -Werror -fsanitize=undefined,bounds test.c -o build/test
-./build/test
-# Для следующего теста нужны пакеты Python unicorn и pefile.
-python3 smoke.py
+| Библиотека EDK II | Что делает в игре |
+|---|---|
+| UefiApplicationEntryPoint | Вызывает конструкторы библиотек и передаёт управление UefiMain |
+| UefiBootServicesTableLib | Предоставляет gBS для таймера и поиска GOP, gST для клавиатуры и текстовой консоли |
+| MemoryAllocationLib | Выделяет буфер кадра через AllocateZeroPool и освобождает его через FreePool |
+
+**Основная команда** после настройки окружения EDK II и подключения каталога проекта через PACKAGES_PATH
+
+```bash
+build -p GamePkg/GamePkg.dsc -a X64 -b RELEASE -t CLANGPDB
 ```
 
-Оба теста прошли. test.c проверяет правила, включая искусственно подготовленные состояния конца волн. smoke.py загружает готовый PE32+ по другому адресу в Unicorn, проверяет релокации и отсутствие импортов, подменяет сервисы прошивки, получает семь кадров и проверяет выход с EFI_SUCCESS.
+BaseTools генерирует AutoGen.c и правила сборки, компилирует библиотеки MdePkg и модуль игры, затем вызывает GenFw с типом UEFI_APPLICATION. Результат находится в `Build/GamePkg/RELEASE_CLANGPDB/X64/SpaceInvaders.efi` внутри рабочего каталога EDK II.
 
-Также проверена загрузка BOOTX64.EFI в QEMU 11.1.4 на Mac с Apple Silicon с прошивкой edk2-x86_64-code.fd и шаблоном edk2-i386-vars.fd. Через QMP отправлены клавиши Enter, →, F, X, P, P и R. Кадры подтвердили запуск первой волны, движение корабля, набор очков, расход заряда импульса, паузу и сброс. Загрузка напрямую на физическом ПК не проверялась.
+### Повторение на macOS
+
+Потребуются Xcode Command Line Tools, Python 3, Git, NASM и инструменты LLVM. В проверенной сборке использованы NASM 3.02 и Clang, LLVM Lib, LLD из Zig 0.13.0. Небольшие скрипты в GamePkg/llvm-tools передают команды этим трём инструментам. Все параметры компиляции и компоновки формирует EDK II. При наличии совместимых clang, llvm-lib и lld-link в PATH переменную ZIG можно не задавать.
+
+Выполняйте команды из корня проекта в Bash. Пути к проекту и EDK II должны быть без пробелов. Команды ниже создают отдельный рабочий каталог. Подмодуль MIPI указан в списке путей включения MdePkg.dec и отсутствует в обычном ZIP исходников EDK II.
+
+```bash
+brew install nasm qemu
+mkdir -p build
+git clone --no-checkout https://github.com/tianocore/edk2.git build/edk2
+git -C build/edk2 checkout --detach 496fd85f26d40871c97c5835bf5ed849b6eb8a70
+git -C build/edk2 submodule update --init MdePkg/Library/MipiSysTLib/mipisyst
+python3 -m pip install --target build/python ziglang==0.13.0
+export EDK2="$PWD/build/edk2"
+export ZIG="$PWD/build/python/ziglang/zig"
+./GamePkg/build.sh
+```
+
+Скрипт собирает GenFw и Common из BaseTools, загружает edksetup.sh, запускает build с генерацией отчёта и побайтно проверяет обе копии результата. Остальные нужные инструменты BaseTools работают на Python. В RELEASE команда копирования необязательного файла отладки *.pdb может вывести «Error 1 (ignored)». Успешное завершение отмечается строкой «- Done -» и нулевым кодом возврата.
+
+В [BuildReport.txt](BuildReport.txt) сохранён отчёт чистой сборки EDK II с перечнем библиотек и флагами. Локальные пути заменены на $WORKSPACE и $PROJECT. Свежий отчёт после каждой сборки находится в `$EDK2/Build/GamePkg/BuildReport.txt`.
+
+## Проверка
+
+```bash
+file EFI/BOOT/BOOTX64.EFI
+cmp EFI/BOOT/BOOTX64.EFI EFI/GAMES/Game.efi
+python3 GamePkg/qemu_test.py
+mkdir -p build
+clang -Wall -Werror -fsanitize=undefined,bounds GamePkg/test.c -o build/test
+./build/test
+# Дополнительная проверка с пакетами Python unicorn и pefile
+(cd GamePkg && python3 smoke.py)
+```
+
+* QEMU 11.1.4 на Mac с Apple Silicon загрузил игру с прошивкой edk2-x86_64-code.fd и шаблоном edk2-i386-vars.fd. Тест через QMP проверил появление меню, начало партии, перемещение, автоогонь, изменение счёта, расход импульса, паузу, продолжение и сброс. Загрузка напрямую на физическом ПК не проверялась.
+* test.c проверяет цвета GOP, логику игры, переходы между волнами, победу и поражение.
+* smoke.py загружает образ PE32+ в Unicorn по другому адресу, применяет релокации и имитирует сервисы прошивки. Проверены семь кадров, закрытие таймера, освобождение выделенного буфера и возврат EFI_SUCCESS.
 
 ## Git
 

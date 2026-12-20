@@ -1,7 +1,13 @@
+typedef struct { unsigned char Blue, Green, Red, Reserved; } Pixel;
 #include "Draw.h"
 #include <assert.h>
 #include <stdio.h>
 int main(void) {
+  static Pixel frame[H][W];
+  pixels = frame;
+  box(0, 0, 1, 1, 0x123456);
+  assert(frame[0][0].Red == 0x12 && frame[0][0].Green == 0x34 &&
+         frame[0][0].Blue == 0x56 && frame[0][0].Reserved == 0);
   key(13);
   assert(remaining == 30);
   key('a');
