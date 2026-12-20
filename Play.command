@@ -20,11 +20,11 @@ cp "$firmware/edk2-i386-vars.fd" "$disk/vars.fd"
 if [ "${1:-}" = "--test" ]; then
   set -- -display none -qmp stdio
 else
-  echo "В окне QEMU нажмите Enter для старта. Стрелки — движение, F — автоогонь, P — пауза."
+  echo "Enter — старт, G — казино, пробел — крутить, V — голубь, F — автоогонь."
   set -- -display cocoa
 fi
 cd "$disk"
-qemu-system-x86_64 -name "Space Invaders UEFI" \
+qemu-system-x86_64 -name "Space Invaders UEFI - Casino Golubino" \
   -machine q35 -accel tcg -m 256 -nic none -serial none -monitor none \
   -vga std -global VGA.xres=800 -global VGA.yres=600 \
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$firmware/edk2-x86_64-code.fd" \

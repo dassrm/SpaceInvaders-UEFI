@@ -10,6 +10,9 @@
   Main.c
   Game.h
   Draw.h
+  Casino.h
+  Arcade.h
+  Font.h
 
 [Packages]
   MdePkg/MdePkg.dec

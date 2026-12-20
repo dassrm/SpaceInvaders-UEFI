@@ -96,6 +96,32 @@ with tempfile.TemporaryDirectory() as tmp:
         send("r")
         reset = frame()
         assert score(reset) == score(menu) and ship(reset) == ship(menu)
+        send("g")
+        casino = frame()
+        assert casino.count(bytes.fromhex("fff4dc")) > 17000, "Missing reels"
+        send("spc")
+        spinning = frame()
+        assert region(spinning, 90, 151, 460, 134) != region(casino, 90, 151, 460, 134)
+        for _ in range(30):
+            time.sleep(0.15)
+            stopped = frame()
+            if region(stopped, 120, 338, 400, 28) != region(spinning, 120, 338, 400, 28):
+                break
+        assert region(stopped, 460, 118, 24, 16) != region(casino, 460, 118, 24, 16)
+        # The yellow X button is shown only for a pair with a peck remaining.
+        if region(stopped, 133, 372, 20, 22).count(bytes.fromhex("ffcb64")) > 100:
+            send("x")
+            time.sleep(0.85)
+            jackpot = frame()
+            assert region(jackpot, 90, 160, 4, 100).count(bytes.fromhex("52faca")) > 200
+        send("v")
+        bird = frame()
+        assert region(bird, 296, 398, 48, 50).count(bytes.fromhex("21c59e")) > 10
+        send("spc")
+        assert region(frame(), 300, 210, 40, 195).count(bytes.fromhex("ae5125")) > 10
+        send("v")
+        assert ship(frame()) == ship(menu)
+        print("PASS: slots, spin, pigeon mode, projectiles, ship restored")
         print("PASS: UEFI boot, start, movement, auto-fire, score, pulse, pause, resume, reset")
     finally:
         if vm.poll() is None:

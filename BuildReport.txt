@@ -8,8 +8,7 @@ SKUID:                DEFAULT
 DefaultStore:         STANDARD
 Output Path:          $WORKSPACE/Build/GamePkg
 Build Environment:    macOS-15.7.5-arm64-arm-64bit-Mach-O
-Build Duration:       00:00:07
-Make Duration:        00:00:07
+Build Duration:       00:00:01
 Report Content:       LIBRARY, BUILD_FLAGS
 >======================================================================================================================<
 Module Summary
@@ -17,9 +16,9 @@ Module Name:          SpaceInvaders
 Module Arch:          X64
 Module INF Path:      GamePkg/SpaceInvaders.inf
 File GUID:            8e8d4448-d73f-43b8-9540-4ebdff13b17b
-Size:                 0x1E80 (7.62K)
+Size:                 0x4CA0 (19.16K)
 Build Time Stamp:     1970-01-01 00:00:00
-Module Build Time:    991ms
+Module Build Time:    258ms
 Driver Type:          0x9 (APPLICATION)
 ========================================================================================================================
 >----------------------------------------------------------------------------------------------------------------------<
@@ -27,30 +26,30 @@ Library
 ------------------------------------------------------------------------------------------------------------------------
 $WORKSPACE/MdePkg/Library/RegisterFilterLibNull
 /RegisterFilterLibNull.inf
-{RegisterFilterLib:  Time = 65ms}
+{RegisterFilterLib:  Time = 9ms}
 $WORKSPACE/MdePkg/Library/BasePcdLibNull
 /BasePcdLibNull.inf
-{PcdLib:  Time = 73ms}
+{PcdLib:  Time = 9ms}
 $WORKSPACE/MdePkg/Library/BaseLib/BaseLib.inf
-{BaseLib:  Time = 5109ms}
+{BaseLib:  Time = 35ms}
 $WORKSPACE/MdePkg/Library/BaseMemoryLib
 /BaseMemoryLib.inf
-{BaseMemoryLib:  Time = 580ms}
+{BaseMemoryLib:  Time = 14ms}
 $WORKSPACE/MdePkg/Library/BaseDebugLibNull
 /BaseDebugLibNull.inf
-{DebugLib:  Time = 73ms}
+{DebugLib:  Time = 9ms}
 $WORKSPACE/MdePkg/Library/StackCheckLibNull
 /StackCheckLibNull.inf
-{StackCheckLib:  Time = 444ms}
+{StackCheckLib:  Time = 10ms}
 $WORKSPACE/MdePkg/Library/UefiBootServicesTableLib
 /UefiBootServicesTableLib.inf
-{UefiBootServicesTableLib:  C = UefiBootServicesTableLibConstructor Time = 459ms}
+{UefiBootServicesTableLib:  C = UefiBootServicesTableLibConstructor Time = 10ms}
 $WORKSPACE/MdePkg/Library
 /UefiApplicationEntryPoint/UefiApplicationEntryPoint.inf
-{UefiApplicationEntryPoint:  Time = 472ms}
+{UefiApplicationEntryPoint:  Time = 11ms}
 $WORKSPACE/MdePkg/Library/UefiMemoryAllocationLib
 /UefiMemoryAllocationLib.inf
-{MemoryAllocationLib:  Time = 485ms}
+{MemoryAllocationLib:  Time = 14ms}
 <---------------------------------------------------------------------------------------------------------------------->
 >----------------------------------------------------------------------------------------------------------------------<
 Build Flags

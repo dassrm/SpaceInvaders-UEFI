@@ -8,8 +8,10 @@
 static Pixel (*pixels)[W];
 static void box(int x, int y, int w, int h, unsigned c) {
   // Convert 0x00RRGGBB to GOP fields once per rectangle.
-  Pixel color = {.Blue = c & 255, .Green = (c >> 8) & 255,
-                 .Red = (c >> 16) & 255, .Reserved = 0};
+  Pixel color = {.Blue = c & 255,
+                 .Green = (c >> 8) & 255,
+                 .Red = (c >> 16) & 255,
+                 .Reserved = 0};
   for (int j = y < 0 ? 0 : y; j < y + h && j < H; j++)
     for (int i = x < 0 ? 0 : x; i < x + w && i < W; i++)
       pixels[j][i] = color;
@@ -47,7 +49,13 @@ static void sprite(int x, int y, const unsigned *rows, int w, int h,
       if (rows[j] & (1u << i))
         box(x + i * 2, y + j * 2, 2, 2, c);
 }
+#include "Arcade.h"
+
 static void draw(void) {
+  if (mode == SLOTS) {
+    casinoScreen();
+    return;
+  }
   static const unsigned crab[] = {0x404,  0x208,  0x7fc, 0xffe, 0x1def,
                                   0x1fff, 0x1505, 0x208, 0x71c};
   static const unsigned jet[] = {384,   384,   960,   960,   9156,
@@ -85,19 +93,42 @@ static void draw(void) {
     for (int j = 0; j < a.life; j++)
       box(a.x + 5 + j * 8, a.y + 7, 6, 5, MINT);
   }
-  if (!(immune / 3 % 2))
-    sprite(ship.x, ship.y, jet, 16, 10, MINT);
-  for (int i = 0; i < 10; i++)
-    if (shots[i].life)
-      box(shots[i].x, shots[i].y, 4, 10, WHITE);
+  if (!(immune / 3 % 2)) {
+    if (pigeon) {
+      bird(ship.x - 8, ship.y - 22 + tick / 6 % 2 * 2, 3, 0, tick / 6 % 2);
+      if (flock)
+        for (int side = -1; side <= 1; side += 2)
+          bird(buddyX(side) - 16, ship.y - 5, 2, side > 0, !(tick / 6 % 2));
+    } else
+      sprite(ship.x, ship.y, jet, 16, 10, MINT);
+  }
+  birdEffects();
+  for (int i = 0; i < MAX_SHOTS; i++)
+    if (shots[i].life) {
+      if (shots[i].w == 14) {
+        box(shots[i].x + 5, shots[i].y + 11, 4, 9, 0xb78144);
+        box(shots[i].x + 6, shots[i].y + 16, 2, 6, WHITE);
+        turd(shots[i].x - 1, shots[i].y - 1, 1);
+      } else
+        box(shots[i].x, shots[i].y, 4, 10, WHITE);
+    }
   for (int i = 0; i < 20; i++)
     if (bombs[i].life)
       box(bombs[i].x, bombs[i].y, 4, 9, PINK);
   box(12, 451, 616, 1, 0x264066);
-  label(18, 462, 2, DIM,
-        "AD MOVE   SPACE FIRE   X PULSE   P PAUSE   R RESET   ESC EXIT");
-  label(548, 462, 2, automatic ? MINT : DIM, "F AUTO");
+  label(13, 462, 2, DIM, "AD MOVE  SPACE FIRE  X PULSE  P PAUSE  R RESET");
+  label(399, 462, 2, automatic ? MINT : DIM, "F AUTO");
+  label(465, 462, 2, GOLD, "G CASINO");
+  label(549, 462, 2, pigeon ? MINT : PINK, "V PIGEON");
   if (mode != PLAY) {
+    if (mode == MENU) {
+      panelBox(66, 311, 508, 46, 5, 0x231940);
+      keycap(87, 323, "G", 1, GOLD);
+      signText(205, 327, 2, CREAM, "КАЗИНО ГОЛУБИНО");
+      keycap(334, 323, "V", 1, MINT);
+      signText(440, 327, 2, MINT, "СТАТЬ ГОЛУБЕМ");
+      bird(535, 319, 2, 1, (cabinetClock / 8) % 2);
+    }
     box(66, 163, 508, 140, MINT);
     box(68, 165, 504, 136, 0x101b35);
     static const char *const titles[] = {"SPACE INVADERS", "", "PAUSED",

@@ -5,8 +5,9 @@
 typedef struct {
   int x, y, w, h, life;
 } entite;
-enum { MENU, PLAY, PAUSED, WON, LOST };
-static entite ship, aliens[50], shields[4], shots[10], bombs[20];
+enum { MENU, PLAY, PAUSED, WON, LOST, SLOTS };
+enum { MAX_SHOTS = 64 };
+static entite ship, aliens[50], shields[4], shots[MAX_SHOTS], bombs[20];
 static int mode, wave, score, tick, dir, reload, pulse, immune, flash,
     remaining, automatic;
 static unsigned seed;
@@ -29,7 +30,11 @@ static int hit(entite *a, entite *b) {
   b->life--;
   return 1;
 }
+#include "Casino.h"
+
 static void formation(void) {
+  peck = 1;
+  splat = 0;
   remaining = 10 * (wave + 2);
   for (int j = 0; j < 5; j++)
     for (int i = 0; i < 10; i++)
@@ -40,7 +45,7 @@ static void formation(void) {
     shields[i] = (entite){56 + i * 160, 365, 48, 22, 5};
   for (int i = 0; i < 20; i++)
     bombs[i].life = 0;
-  for (int i = 0; i < 10; i++)
+  for (int i = 0; i < MAX_SHOTS; i++)
     shots[i].life = 0;
   tick = reload = pulse = immune = flash = 0;
   dir = 1;
@@ -49,8 +54,24 @@ static void formation(void) {
 static void key(int k) {
   if (k >= 'A' && k <= 'Z')
     k += 32;
+  if (mode == SLOTS) {
+    slotKey(k);
+    return;
+  }
+  if ((k == 'v' || k == 'g') && (mode == MENU || mode == WON || mode == LOST)) {
+    key(13);
+  }
+  if (k == 'g' && mode == PLAY) {
+    mode = SLOTS;
+    return;
+  }
+  if (k == 'v' && mode == PLAY) {
+    pigeon = !pigeon;
+    return;
+  }
   if (k == 'r' || (k == 13 && (mode == MENU || mode == WON || mode == LOST))) {
     ship = (entite){304, 422, 32, 20, 5};
+    resetSlots();
     seed = 71;
     score = automatic = 0;
     wave = 1;
@@ -76,18 +97,28 @@ static void key(int k) {
     pulse = 300;
     flash = 6;
   }
-  if (k == ' ' && !reload)
-    for (int i = 0; i < 10; i++)
-      if (!shots[i].life) {
-        shots[i] = (entite){ship.x + 14, 412, 4, 10, 1};
-        reload = 7;
-        break;
-      }
+  if (k == ' ' && !reload) {
+    shoot(ship.x + 16, pigeon);
+    if (pigeon && flock) {
+      shoot(buddyX(-1), 1);
+      shoot(buddyX(1), 1);
+    }
+    reload = pigeon && burst ? 2 : 7;
+  }
 }
 static void step(void) {
+  cabinetClock++;
+  if (mode == SLOTS) {
+    slotStep();
+    return;
+  }
   if (mode != PLAY)
     return;
   tick++;
+  if (splat)
+    splat--;
+  if (burst && pigeon)
+    burst--;
   if (reload)
     reload--;
   if (immune)
@@ -96,7 +127,7 @@ static void step(void) {
     pulse--;
   if (flash)
     flash--;
-  if (automatic)
+  if (automatic || (pigeon && burst))
     key(' ');
   if (tick % (7 - wave) == 0) {
     int down = 0;
@@ -127,7 +158,7 @@ static void step(void) {
         break;
       }
   }
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < MAX_SHOTS; i++) {
     entite *s = &shots[i];
     if (!s->life)
       continue;
@@ -136,7 +167,12 @@ static void step(void) {
       s->life = 0;
     for (int j = 0; j < 50; j++)
       if (hit(s, &aliens[j])) {
-        score += 10;
+        addScore(10);
+        if (s->w == 14) {
+          splat = 10;
+          splatX = s->x + 7;
+          splatY = s->y;
+        }
         if (!aliens[j].life)
           remaining--;
         break;
