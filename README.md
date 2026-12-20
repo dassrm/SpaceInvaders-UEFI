@@ -1,74 +1,62 @@
-# Space Invaders (C & SDL2) 👾
+# Space Invaders для UEFI x64
 
-[![fr](https://img.shields.io/badge/lang-fr-red.svg)](README.fr.md)
+Лабораторная работа по операционным системам. Исходная игра [mot-prog/SpaceInvaders](https://github.com/mot-prog/SpaceInvaders) распространяется по MIT. Версия из архива соответствует коммиту f488a56. Исходники для SDL сохранены в src для сравнения. Порт находится в GamePkg.
 
-A clone of the famous retro arcade game _Space Invaders_, developed in **C** using the **SDL2** graphics library.
+## Демонстрация
 
-![Screenshot](Pictures/img.png)
+Для запуска нужен компьютер или виртуальная машина с UEFI **x86-64**, клавиатурой и GOP с текущим разрешением от 640×480. На Mac с Apple Silicon нужна эмуляция x86-64. Файл не подписан. Для учебной проверки подойдёт виртуальная машина с OVMF без Secure Boot.
 
-## Features
+1. Скопируйте каталог EFI в корень пустого FAT32-тома. Путь на томе должен быть `EFI/BOOT/BOOTX64.EFI`. Остальные файлы игре не нужны.
+2. Загрузите этот том в виртуальной машине. Из UEFI Shell можно выполнить `fs0:\EFI\BOOT\BOOTX64.EFI`. Номер тома смотрите в `map -r`.
+3. Нажмите Enter, включите автоогонь клавишей F, переместитесь под колонну врагов. Когда полетят бомбы, нажмите X. Полоса PULSE опустеет и за 300 тактов снова заполнится.
 
-- Smooth ship movement (with collision detection and screen boundaries).
-- Alien swarms with progression and animation systems.
-- Shooting mechanics (player missiles and enemy bombs).
-- Destructible shields.
-- Damage and destruction animations.
-- **Gamepad** (Plug & Play) and keyboard support.
-- Victory and Game Over screens with an interactive menu.
+Пример запуска из корня проекта при наличии QEMU и однокомпонентного образа OVMF для x64. Замените путь к прошивке своим.
 
-## Prerequisites and Installation
-
-This project is designed to be compiled in a Linux environment. It requires the `gcc` compiler, `make`, and the `SDL2` development libraries.
-
-**Installing dependencies:**
-
-_Arch Linux / Manjaro:_
-
-```bash
-sudo pacman -S base-devel sdl2 sdl2_ttf
+```sh
+mkdir -p build/esp
+cp -R EFI build/esp/
+qemu-system-x86_64 -machine q35 -accel tcg -m 256 -bios /path/to/OVMF.fd -drive format=raw,file=fat:ro:build/esp
 ```
 
-_Debian / Ubuntu:_
+| Клавиши | Действие |
+|---|---|
+| Enter | Начать игру или сыграть снова после завершения |
+| ← → или A D | Движение по 8 пикселей за событие клавиатуры |
+| Пробел / F | Выстрел / переключение автоогня |
+| X | Уничтожить все летящие бомбы |
+| P / R | Пауза и продолжение / новая игра |
+| Esc | Выйти из приложения |
 
-```bash
-sudo apt update
-sudo apt install build-essential libsdl2-dev libsdl2-ttf-dev
+Для букв используйте английскую раскладку. За каждое попадание начисляется 10 очков. В волнах 30, 40 и 50 врагов. На третьей волне белые враги выдерживают два попадания. С каждой волной строй ускоряется, а бомбы падают чаще. Четыре укрытия выдерживают по пять попаданий и восстанавливаются между волнами. Пять жизней даются на всю партию. Когда враги достигают линии укрытий или жизни заканчиваются, игрок проигрывает.
+
+## Как объяснить порт на защите
+
+Программа стартует до загрузки ОС. Прошивка передаёт UefiMain указатель на системную таблицу. Через неё приложение получает клавиатуру и Boot Services. Они нужны до самого выхода, поэтому игра не вызывает ExitBootServices.
+
+* **Main.c** находит Graphics Output Protocol через LocateProtocol. SetTimer задаёт период 333333 интервала по 100 нс, примерно 30 тактов в секунду. WaitForEvent позволяет ждать без цикла активного опроса. На каждом такте ReadKeyStroke читает до 16 событий. При выходе игра отменяет таймер, закрывает событие, очищает экран и восстанавливает видимость курсора.
+* **Game.h** адаптирует построение строя из entite.c и проверку пересечения прямоугольников Contact из collisions.c. Размеры входят в структуру объекта. Вместо связанных списков используются массивы с известными пределами. Ввод, движение, урон и переходы между волнами обрабатываются в key, step и formation.
+* **Draw.h** заменяет SDL и Graphique. Фигуры и шрифт заданы битовыми масками. Программа рисует в массиве 640 × 480 × 4 байта и передаёт кадр через GOP Blt в центр экрана. Внешние BMP, TTF, мышь, геймпад, звук и файловая система не требуются.
+* **Дополнения** включают три волны с ростом сложности, броню, импульс с перезарядкой и автоогонь. Импульс удаляет только уже выпущенные бомбы. Новые могут появиться сразу.
+
+## Сборка и проверки
+
+Использованы заголовки MdePkg из EDK II, Clang и LLD из Zig 0.13.0. Сборка выполняется напрямую, без BaseTools и внешней стандартной библиотеки C. SpaceInvaders.inf описывает модуль для интеграции в платформу EDK II. Сборка через DSC не проверялась.
+
+```sh
+cd GamePkg
+EDK2=/path/to/edk2 ZIG=/path/to/zig ./build.sh
+# Если lld-link доступен через PATH, переменную ZIG можно опустить.
+file ../EFI/BOOT/BOOTX64.EFI
+clang -Wall -Werror -fsanitize=undefined,bounds test.c -o build/test
+./build/test
+# Для следующего теста нужны пакеты Python unicorn и pefile.
+python3 smoke.py
 ```
 
-## Compilation and Execution
+Оба теста прошли. test.c проверяет правила, включая искусственно подготовленные состояния конца волн. smoke.py загружает готовый PE32+ по другому адресу в Unicorn, проверяет релокации и отсутствие импортов, подменяет сервисы прошивки, получает семь кадров и проверяет выход с EFI_SUCCESS. Запуск на физическом ПК и в QEMU/OVMF не проверялся.
 
-From the root of the project directory, run:
+## Git
 
-```bash
-make clean && make
-```
+В архиве история сохранена в SpaceInvaders.bundle. Из каталога с этим файлом выполните `git clone -b uefi SpaceInvaders.bundle lab`. В клоне команда `git diff main..uefi -- GamePkg` показывает код порта. На GitHub проект не публиковался.
 
-## 🎮 Controls
-
-The game is playable with both a keyboard and a controller (automatically detected at launch).
-
-| Action         | Keyboard | Controller (feature) |
-| -------------- | -------- | --------------------------- |
-| **Move left**  | `Q`      | Left Joystick               |
-| **Move right** | `D`      | Right Joystick              |
-| **Shoot**      | `P`      | -                           |
-| **Start game** | `S`      | -                           |
-| **Main Menu**  | `M`      | -                           |
-| **Quit**       | `W`      | -                           |
-
-## Roadmap (Future Improvements)
-
-This project is open to customization. Here are the planned improvements:
-
-- [ ] Add support for popular controllers (PlayStation, Xbox, etc.).
-- [ ] Add activatable power-ups via drops (e.g., falling from defeated invaders).
-- [ ] Create an interactive menu with viewable game statistics.
-- [x] Create a portable `.AppImage` for Linux.
-- [x] Cross-compile a `.exe` version for Windows.
-- [ ] Add sound effects and background music (via SDL_mixer).
-- [ ] Add a scoring system with a saved High Score accessible from the menu.
-- [ ] Add different enemy types and a final boss.
-
-## 📝 License
-
-This project was developed in an academic context. Feel free to fork the repository, explore the code, and submit Pull Requests for improvements.
+Материалы для подготовки — [руководство TianoCore](https://tianocore-docs.github.io/edk2-ModuleWriteGuide/draft/), [протоколы консоли UEFI](https://uefi.org/specs/UEFI/2.10/12_Protocols_Console_Support.html) и предоставленная методичка UEFI_Games_EDK2.md.

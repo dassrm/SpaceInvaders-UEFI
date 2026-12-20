@@ -1,3 +1,5 @@
+#include "Game.h"
+
 #define MINT 0x52faca
 #define PINK 0xff628c
 #define GOLD 0xffcb64

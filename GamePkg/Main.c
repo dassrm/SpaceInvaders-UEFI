@@ -1,7 +1,6 @@
 #include <Uefi.h>
 #include <Protocol/GraphicsOutput.h>
 
-#include "Game.h"
 
 #include "Draw.h"
 
