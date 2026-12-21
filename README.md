@@ -2,6 +2,20 @@
 
 Лабораторная работа по операционным системам. Исходная игра [mot-prog/SpaceInvaders](https://github.com/mot-prog/SpaceInvaders) распространяется по MIT. Версия из архива соответствует коммиту f488a56. Исходники для SDL сохранены в src для сравнения. Порт находится в GamePkg. Обычный Makefile в корне предназначен для исходной версии SDL. Версию для UEFI собирает GamePkg/build.sh через BaseTools EDK II.
 
+## Что изменилось
+
+**[Сравнить исходную игру и порт для UEFI](https://github.com/dassrm/SpaceInvaders-UEFI/compare/main...uefi)** · [История изменений](https://github.com/dassrm/SpaceInvaders-UEFI/commits/uefi/) · [Отчёт EDK II](BuildReport.txt)
+
+Код исходной игры в `src/` сохранён для сравнения. Порт собран отдельно в `GamePkg/`, поэтому в сравнении веток он показан как новые файлы.
+
+| Часть работы | Исходная версия | Версия UEFI |
+|---|---|---|
+| Запуск и клавиатура | [main.c](src/C_files/main.c), [jeu.c](src/C_files/jeu.c) | [Main.c](GamePkg/Main.c) — UefiMain, таймер Boot Services и ввод ConIn |
+| Вывод кадра | [affichage.c](src/C_files/affichage.c) | [Draw.h](GamePkg/Draw.h) — буфер кадра и вывод через GOP в Main.c |
+| Игровые правила | [entite.c](src/C_files/entite.c), [collisions.c](src/C_files/collisions.c) | [Game.h](GamePkg/Game.h) — столкновения, три волны, импульс, автоогонь |
+| Сборка | [Makefile](Makefile) | [GamePkg.dsc](GamePkg/GamePkg.dsc), [SpaceInvaders.inf](GamePkg/SpaceInvaders.inf), [build.sh](GamePkg/build.sh) |
+| Дополнения | — | [Casino.h](GamePkg/Casino.h), [Arcade.h](GamePkg/Arcade.h) — мини-игра и режим голубя |
+
 ## Быстрый запуск на Mac
 
 Откройте **Play.command** двойным щелчком в Finder. Если QEMU ещё не установлен, выполните `brew install qemu`. После появления меню нажмите Enter в окне QEMU. Закрыть эмулятор можно через ⌘Q, когда его окно активно.
@@ -120,6 +134,13 @@ clang -Wall -Werror -fsanitize=undefined,bounds GamePkg/test.c -o build/test
 
 ## Git
 
-В архиве история сохранена в SpaceInvaders.bundle. Из каталога с этим файлом выполните `git clone -b uefi SpaceInvaders.bundle lab`. В клоне команда `git diff main..uefi -- GamePkg` показывает код порта. На GitHub проект не публиковался.
+Ветка `main` хранит оригинал, `uefi` — порт и дополнения. Для локального сравнения выполните команды в терминале.
+
+```sh
+git clone -b uefi https://github.com/dassrm/SpaceInvaders-UEFI.git
+cd SpaceInvaders-UEFI
+git log --oneline origin/main..uefi
+git diff origin/main...uefi -- GamePkg
+```
 
 Материалы для подготовки — [руководство TianoCore](https://tianocore-docs.github.io/edk2-ModuleWriteGuide/draft/), [протоколы консоли UEFI](https://uefi.org/specs/UEFI/2.10/12_Protocols_Console_Support.html) и предоставленная методичка UEFI_Games_EDK2.md.
