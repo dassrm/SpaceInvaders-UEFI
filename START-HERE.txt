@@ -1,0 +1,57 @@
+﻿Как запустить Space Invaders для UEFI
+
+Распакуйте ZIP целиком и откройте папку, в которой лежит этот файл.
+Файлы запуска уже здесь. Оставьте папку disk рядом с ними.
+
+Windows  — дважды щёлкните Play-Windows.cmd
+macOS    — дважды щёлкните Play.command
+Linux    — откройте терминал в этой папке и выполните sh ./Play-Linux.sh
+
+Если расширения скрыты, на Mac ищите Play, а в Windows — Play-Windows.
+
+Игра уже собрана. Если QEMU (https://www.qemu.org/download/) установлен, переходите к запуску для своей системы.
+
+macOS на Apple Silicon или Intel
+
+Установка. В Терминале введите brew --version. Если команда не найдена, установите Homebrew (https://brew.sh/) и выполните указания Next steps. Затем установите QEMU.
+
+brew install qemu
+
+Запуск. В Finder дважды щёлкните Play.command. Второй способ — набрать в Терминале sh и пробел, перетащить туда файл Play.command и нажать Enter.
+
+Windows 10 или 11 на компьютере x64
+
+Установка. Скачайте установщик QEMU x64 (https://qemu.weilnetz.de/w64/) с последней датой в имени qemu-w64-setup-ГГГГММДД.exe. Установите полный комплект с прошивкой в C:\Program Files\qemu.
+
+Запуск. Дважды щёлкните Play-Windows.cmd в распакованной папке.
+
+Ubuntu и Debian с графическим рабочим столом
+
+Установка. Откройте терминал в папке игры. Установите QEMU (https://packages.ubuntu.com/noble/qemu-system-x86) и прошивку OVMF (https://packages.ubuntu.com/noble/all/ovmf/filelist).
+
+sudo apt update
+sudo apt install qemu-system-x86 qemu-system-gui ovmf
+
+Запуск. Там же выполните команду
+
+sh ./Play-Linux.sh
+
+Когда появится меню Space Invaders
+
+Щёлкните по окну QEMU, включите английскую раскладку и нажмите Enter. Стрелки — движение, пробел — выстрел, F — автоогонь, X — защита, P — пауза, R — новая игра.
+
+G открывает казино, пробел крутит барабаны. После остановки нажмите G для возврата в бой или V для полёта голубем. Для выхода нажмите Esc и закройте QEMU.
+
+Проверено на macOS. На Windows и Linux запуск пока не проверялся. Код игры (https://github.com/dassrm/SpaceInvaders-UEFI/tree/uefi)
+
+ЕСЛИ ИГРА НЕ ЗАПУСКАЕТСЯ
+
+Проверьте, что архив распакован целиком и на месте файл disk/EFI/BOOT/BOOTX64.EFI. Сам файл EFI открывать не нужно. Программы Git и EDK II для запуска не требуются.
+
+Windows. Если написано QEMU x64 was not found, проверьте, что существует C:\Program Files\qemu\qemu-system-x86_64.exe. Если не найдена прошивка, проверьте установку полного пакета QEMU с файлами edk2-x86_64-code.fd и edk2-i386-vars.fd.
+
+macOS. После установки Homebrew откройте новое окно Терминала и проверьте brew --version, затем qemu-system-x86_64 --version.
+
+Linux. Если Play-Linux.sh не найден, откройте каталог с этим файлом в файловом менеджере, выберите «Открыть в терминале» и введите sh ./Play-Linux.sh.
+
+Казино. Первые три вращения за партию бесплатны. При выпадении пары можно нажать X для подкрутки один раз за волну.

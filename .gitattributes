@@ -1,0 +1,4 @@
+/Play.command text eol=lf
+/Play-Linux.sh text eol=lf
+/Play-Windows.cmd -text whitespace=cr-at-eol
+*.EFI binary

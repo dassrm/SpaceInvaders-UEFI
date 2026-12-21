@@ -15,7 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$disk/esp/EFI/BOOT"
-cp EFI/BOOT/BOOTX64.EFI "$disk/esp/EFI/BOOT/"
+cp disk/EFI/BOOT/BOOTX64.EFI "$disk/esp/EFI/BOOT/"
 cp "$firmware/edk2-i386-vars.fd" "$disk/vars.fd"
 if [ "${1:-}" = "--test" ]; then
   set -- -display none -qmp stdio

@@ -36,10 +36,13 @@ build -p GamePkg/GamePkg.dsc -a X64 -b RELEASE -t CLANGPDB \
   -n 4 -y "$WORKSPACE/Build/GamePkg/BuildReport.txt" -Y LIBRARY -Y BUILD_FLAGS
 efi="$WORKSPACE/Build/GamePkg/RELEASE_CLANGPDB/X64/SpaceInvaders.efi"
 test -s "$efi"
-mkdir -p "$project/EFI/BOOT" "$project/EFI/GAMES"
+mkdir -p "$project/EFI/BOOT" "$project/EFI/GAMES" "$project/disk/EFI/BOOT"
 cp "$efi" "$project/EFI/BOOT/BOOTX64.EFI"
 cp "$efi" "$project/EFI/GAMES/Game.efi"
 cmp "$efi" "$project/EFI/BOOT/BOOTX64.EFI"
 cmp "$efi" "$project/EFI/GAMES/Game.efi"
+# Keep the disk used by all three launchers in the GitHub ZIP up to date.
+cp "$efi" "$project/disk/EFI/BOOT/BOOTX64.EFI"
+cmp "$efi" "$project/disk/EFI/BOOT/BOOTX64.EFI"
 file "$efi"
 shasum -a 256 "$project/EFI/BOOT/BOOTX64.EFI"
