@@ -1,4 +1,34 @@
-# Space Invaders (C & SDL2) 👾
+# Space Invaders для UEFI x64
+
+**[Скачать готовую игру для QEMU (.zip)](https://github.com/dassrm/SpaceInvaders-UEFI/raw/refs/heads/uefi/downloads/SpaceInvaders-Play.zip)**
+
+[Инструкция в Word](https://github.com/dassrm/SpaceInvaders-UEFI/raw/refs/heads/uefi/downloads/SpaceInvaders-Start.docx) · [Код UEFI](https://github.com/dassrm/SpaceInvaders-UEFI/tree/uefi/GamePkg) · [Сравнение с исходной игрой](https://github.com/dassrm/SpaceInvaders-UEFI/compare/main...uefi)
+
+Игра запускается в виртуальном компьютере до загрузки ОС. Для запуска готовой сборки нужны [QEMU](https://www.qemu.org/download/) и прошивка UEFI. Игра уже собрана. Устанавливать Git, EDK II и компилятор не нужно.
+
+## Как запустить игру
+
+1. Скачайте **SpaceInvaders-Play.zip** по ссылке выше и распакуйте архив целиком. Оставьте папку `disk` рядом с файлами запуска. В меню GitHub **Code → Download ZIP** скачиваются исходники.
+2. Выберите свою систему в таблице. Если QEMU с прошивкой уже установлен, переходите сразу к запуску.
+3. Когда появится меню игры, щёлкните в окне QEMU, выберите английскую раскладку и нажмите **Enter**.
+
+| Система | Что установить один раз | Как запустить из распакованной папки |
+|---|---|---|
+| Windows 10/11 x64 | Скачайте [установщик QEMU x64](https://qemu.weilnetz.de/w64/) с последней датой в имени `qemu-w64-setup-ГГГГММДД.exe`. Установите полный комплект с прошивкой в `C:\Program Files\qemu`. | Дважды щёлкните **Play-Windows.cmd**. |
+| macOS, Apple Silicon или Intel | Если команды `brew` нет, установите [Homebrew](https://brew.sh/) и выполните подсказки Next steps. Затем в Терминале выполните `brew install qemu`. | В Finder дважды щёлкните **Play.command**. Можно также открыть Терминал в папке игры и выполнить `sh ./Play.command`. |
+| Ubuntu или Debian с графическим интерфейсом | В терминале выполните `sudo apt update`, затем `sudo apt install qemu-system-x86 qemu-system-gui ovmf`. | Откройте терминал в папке игры и выполните `sh ./Play-Linux.sh`. |
+
+**Проверка за минуту.** Передвиньте корабль стрелками, выстрелите пробелом и включите автоогонь клавишей **F**. Нажмите **X**, когда появятся бомбы. Для мини-игры нажмите **G**, затем пробел. После остановки барабанов нажмите **V**, чтобы вернуться в бой голубем. **Esc** завершает игру. После этого можно закрыть окно QEMU.
+
+**Если игра не открывается**, проверьте наличие `disk/EFI/BOOT/BOOTX64.EFI` в распакованной папке и откройте `START-HERE.txt`. Запускайте файл для вашей системы из таблицы. Перезагружать компьютер и менять настройки его прошивки не требуется.
+
+Запуск проверен в QEMU на macOS с Apple Silicon. На Windows и Linux запуск пока не проверялся.
+
+## О проекте
+
+[Ветка uefi](https://github.com/dassrm/SpaceInvaders-UEFI/tree/uefi) содержит порт игры, дополнения, инструкции по сборке и [отчёт EDK II](https://github.com/dassrm/SpaceInvaders-UEFI/blob/uefi/BuildReport.txt). В ветке `main` сохранён код исходной игры для Linux. Ниже приведена её документация.
+
+## Space Invaders (C & SDL2) 👾
 
 [![fr](https://img.shields.io/badge/lang-fr-red.svg)](README.fr.md)
 
